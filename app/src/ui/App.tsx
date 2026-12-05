@@ -1,6 +1,6 @@
 // The app: eight steps down the side, one screen each.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Study } from '../core/study.ts';
 import { mappingProblems, newStudy } from '../core/study.ts';
 import { runChecks } from '../import/checks.ts';
@@ -13,6 +13,7 @@ import { ChecksView } from './ChecksView.tsx';
 import type { Notify } from './common.tsx';
 import { download, fileBytes, Panel, pickFile } from './common.tsx';
 import { DataView } from './DataView.tsx';
+import { FeedbackWindow } from './FeedbackWindow.tsx';
 import { ImportView } from './ImportView.tsx';
 import { InterviewsView } from './InterviewsView.tsx';
 import { MappingView } from './MappingView.tsx';
@@ -150,6 +151,8 @@ export function App() {
   const timer = useRef<number | undefined>(undefined);
   const [kept, setKept] = useState<boolean | null>(null);
   const [update, setUpdate] = useState(false);
+  const [feedback, setFeedback] = useState(false);
+  const closeFeedback = useCallback(() => setFeedback(false), []);
   useEffect(() => {
     const on = () => setUpdate(true);
     window.addEventListener('egocraft-update', on);
@@ -238,12 +241,16 @@ export function App() {
             {s.id === 'results' && results ? <span className="badge chip ok">✓</span> : null}
           </button>
         ))}
+        <button className="step help" onClick={() => setFeedback(true)} title="Note what is not working, missing or could be better. Notes stay on this device.">
+          Help: Feedback and ideas…
+        </button>
         <div className="foot small muted">
           {study ? <span>{study.name}</span> : <span>No study open</span>}
           <span>Your data stays on this device.</span>
         </div>
       </nav>
       <main className="main">{body}</main>
+      {feedback ? <FeedbackWindow place={STEPS.find((s) => s.id === step)?.label ?? ''} onClose={closeFeedback} /> : null}
       {toast ? <div className={`toast ${toast.kind === 'error' ? 'error' : ''}`} role="status">{toast.text}</div> : null}
       {update ? (
         <div className="toast" role="status" style={{ bottom: 70 }}>

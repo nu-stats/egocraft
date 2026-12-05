@@ -68,6 +68,7 @@ egocraft/             Pinokio launcher (install, start, update, reset), docs
     ├── src/export    Results files, recipe, Stata do-file, R script, ZIP
     ├── src/sample    The made-up sample study (CC0)
     ├── src/unpack    Opening compressed files picked in file boxes (shared with Husky Explorer)
+    ├── src/feedback  Feedback and ideas notes: the file format shared by all Craft apps
     ├── src/ui        React interface
     └── server        Local static server (Node, no packages)
 ```
