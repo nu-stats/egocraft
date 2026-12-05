@@ -36,6 +36,69 @@ fn download_target(downloads: &Path, suggested: &Path) -> PathBuf {
     path
 }
 
+// ---- Feedback and ideas ----
+// The notes a person types in Help > Feedback and ideas are kept in
+// `feedback.md` in EgoCraft's own folder (on Windows
+// %LOCALAPPDATA%\io.github.nu-stats.egocraft). The page builds the file's text
+// (see src/feedback/feedback.ts); this side only reads and writes it. Nothing
+// is sent anywhere.
+
+/// The most of the file that is read, in bytes.
+const FEEDBACK_MAX: u64 = 8 * 1024 * 1024;
+
+fn feedback_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| format!("EgoCraft's folder could not be found: {e}"))?;
+    Ok(dir.join("feedback.md"))
+}
+
+/// The file's text; empty when there is none yet; an error when it is too big or unreadable.
+fn read_feedback(path: &Path) -> Result<String, String> {
+    match std::fs::metadata(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(String::new()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+        Ok(m) if m.len() > FEEDBACK_MAX => {
+            return Err(format!("{} is too large to open (over 8 MB).", path.display()));
+        }
+        Ok(_) => {}
+    }
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// Writes the whole file, through a temporary file so a failure never leaves half of it.
+fn write_feedback(path: &Path, text: &str) -> Result<(), String> {
+    if text.len() as u64 > FEEDBACK_MAX {
+        return Err("The notes are too large to save (over 8 MB).".into());
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    let tmp = path.with_extension("md.tmp");
+    std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("{}: {e}", path.display())
+    })
+}
+
+#[tauri::command]
+fn feedback_path(app: tauri::AppHandle) -> Result<String, String> {
+    Ok(feedback_file(&app)?.display().to_string())
+}
+
+#[tauri::command]
+fn feedback_read(app: tauri::AppHandle) -> Result<String, String> {
+    read_feedback(&feedback_file(&app)?)
+}
+
+#[tauri::command]
+fn feedback_write(app: tauri::AppHandle, text: String) -> Result<(), String> {
+    write_feedback(&feedback_file(&app)?, &text)
+}
+
 fn open_window(app: &tauri::AppHandle) -> Result<(), String> {
     let downloads = app.path().download_dir().map_err(|e| e.to_string())?;
     let handle = app.clone();
@@ -77,6 +140,7 @@ fn open_window(app: &tauri::AppHandle) -> Result<(), String> {
 fn main() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![feedback_path, feedback_read, feedback_write])
         .setup(|app| {
             let handle = app.handle().clone();
             if let Err(message) = open_window(&handle) {
@@ -99,8 +163,28 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::download_target;
+    use super::{download_target, read_feedback, write_feedback};
     use std::fs;
+
+    #[test]
+    fn feedback_is_kept_replaced_whole_and_a_missing_file_is_empty() {
+        let dir = std::env::temp_dir().join(format!("egocraft-fb-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let file = dir.join("sub").join("feedback.md");
+        assert_eq!(read_feedback(&file).unwrap(), "");
+        write_feedback(&file, "# EgoCraft feedback\n\n## 1 | 2026-12-05 | Missing | new\nA note\n").unwrap();
+        assert!(read_feedback(&file).unwrap().starts_with("# EgoCraft feedback"));
+        write_feedback(&file, "# EgoCraft feedback\n").unwrap();
+        assert_eq!(read_feedback(&file).unwrap(), "# EgoCraft feedback\n");
+        assert!(!file.with_extension("md.tmp").exists());
+        // a file over 8 MB is not read
+        fs::write(&file, vec![b'x'; 8 * 1024 * 1024 + 1]).unwrap();
+        assert!(read_feedback(&file).is_err());
+        // bytes that are not UTF-8 do not crash it
+        fs::write(&file, [0xff, 0xfe, b'a']).unwrap();
+        assert!(read_feedback(&file).unwrap().ends_with('a'));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_download_never_replaces_a_file() {

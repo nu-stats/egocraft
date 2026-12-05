@@ -217,3 +217,8 @@ Updated 2026-10-29 (version 0.4.0). Task ids are those in `ROADMAP.md`.
   guide (`handouts/`). Windows installer (per user, no admin rights) and
   portable exe from the same workflow, with a Windows 11 install guide.
   Not done: signing (waits on the code-signing accounts), Linux packages.
+- Feedback and ideas (2026-12-05): Help: Feedback and ideas… in the side bar
+  (desktop window and web). Notes in the format all the Craft apps share
+  (`app/src/feedback/`): desktop `feedback.md` in `%LOCALAPPDATA%\io.github.nu-stats.egocraft`
+  (written by `src-tauri`), web in browser storage with Download notes
+  (`feedback-egocraft.md`). Nothing is sent anywhere.

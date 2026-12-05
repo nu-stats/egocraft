@@ -165,6 +165,21 @@ some weeks without a visit or when space runs low. EgoCraft asks the browser
 to keep its storage, shows when you last saved the study as a file, and
 reminds you to save one now and then.
 
+### Feedback and ideas
+
+**Help: Feedback and ideas…** (bottom of the side bar, in the app and in the
+browser) opens a window to note what is not working, what is missing, or what
+could be better. Pick the kind, check the **Where** box (filled in with the screen
+you were on), write the note and press **Save note**. Saved notes are listed
+newest first with their status; **Remove** asks first, and **Copy all** puts every
+note on the clipboard to paste into a message.
+
+Nothing is sent anywhere. In the installed app the notes are in `feedback.md` in
+EgoCraft's own folder (Windows: `%LOCALAPPDATA%\io.github.nu-stats.egocraft`; the
+window shows the exact path). In a browser or on an iPad they are kept in the
+browser's own storage, and **Download notes** saves them as `feedback-egocraft.md`
+(same plain-text format, first line `# EgoCraft feedback`).
+
 ### On an iPad (or offline anywhere)
 
 EgoCraft is a web app that works without a network once it has been opened:
